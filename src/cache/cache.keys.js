@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-const hasObject = (object) => {
+const hashObject = (object) => {
     const sortedObject  = Object.keys(object).sort()
     .reduce((result,key)=> {
         result[key] = object[key]
@@ -16,7 +16,7 @@ const hasObject = (object) => {
 const cacheKeys = {
     product : {
         list(query) {
-            return `product:list:${hasObject(query)}`
+            return `product:list:${hashObject(query)}`
         },
         detail(slug) {
             return `product:detail:${slug}`

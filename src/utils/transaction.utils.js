@@ -12,7 +12,7 @@ const withTransaction = async (callback) => {
 
         return result;
     }catch(error){
-        session.abortTransaction();
+        await session.abortTransaction();
         throw error
     }finally {
         session.endSession();
