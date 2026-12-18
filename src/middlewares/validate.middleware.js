@@ -2,15 +2,20 @@ const ApiError = require("./../utils/apiError");
 
 const validate = (schema) => {
   return (req, res, next) => {
-    const sources = ["params", "query", "body"];
+    const sources = ["headers","params", "query", "body"];
 
     for (const source of sources) {
       if (!schema[source]) continue;
 
-      const { error, value } = schema[source].validate(req[source], {
+      const options = {
         abortEarly: false,
-        stripUnknown: true,
-      });
+        stripUnknown: source !== "headers",
+        allowUnknown: source === "headers",
+      };
+
+      const { error, value } = schema[source].validate(req[source], 
+        options
+      );
 
       if (error) {
         const messages = error.details.map((d) => d.message);

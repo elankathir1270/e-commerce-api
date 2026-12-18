@@ -1,4 +1,3 @@
-const Product = require("./../models/product.model");
 const Category = require("./../models/category.model");
 const Supplier = require("./../models/supplier.model");
 
@@ -12,6 +11,7 @@ const generateProducts = async () => {
     const category = categories[Math.floor(Math.random() * categories.length)];
     const supplier = suppliers[Math.floor(Math.random() * suppliers.length)];
     const quantity = Math.floor(Math.random() * 100);
+    const price = Math.floor(Math.random() * 100000) + 1000;
 
     products.push({
       name: `Product ${i}`,
@@ -30,9 +30,10 @@ const generateProducts = async () => {
 
       brand: supplier.name,
 
-      price: Math.floor(Math.random() * 100000) + 1000,
+      price,
 
-      salePrice: Math.floor(Math.random() * 50000) + 500,
+      // 50–90% of price, so it never exceeds the regular price
+      salePrice: Math.floor(price * (0.5 + Math.random() * 0.4)),
 
       quantity,
 

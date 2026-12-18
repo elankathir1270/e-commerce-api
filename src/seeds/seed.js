@@ -13,6 +13,7 @@ const categories = require("./categories.seed");
 const suppliers = require("./suppliers.seed");
 const generateProducts = require("./products.seed");
 const generateReviews = require("./reviews.seed");
+const { recalculateReviewStats } = require("./../services/review.service");
 
 async function seedDatabase() {
   try {
@@ -39,6 +40,18 @@ async function seedDatabase() {
     const reviews = await generateReviews();
     await Review.insertMany(reviews);
     console.log("Reviews inserted");
+
+    // insertMany skips the review service, so update product rating stats here.
+    // Only products with approved reviews: the others keep the default 0 values.
+    const reviewedProductIds = await Review.distinct("productId", {
+      status: "APPROVED",
+      isDeleted: false,
+    });
+
+    for (const productId of reviewedProductIds) {
+      await recalculateReviewStats(productId);
+    }
+    console.log("Product rating stats updated");
 
     process.exit(0);
   } catch (err) {

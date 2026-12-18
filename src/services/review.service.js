@@ -126,4 +126,5 @@ module.exports = {
   getReviewSummary,
   updateReview,
   deleteReview,
+  recalculateReviewStats,
 };
