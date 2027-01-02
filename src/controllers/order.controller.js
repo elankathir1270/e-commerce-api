@@ -18,6 +18,45 @@ const createOrder = catchAsync(async (req, res) => {
   });
 });
 
+
+const getGuestOrderByNumber = catchAsync(async (req, res) => {
+  const order = await orderService.getGuestOrderByNumber({
+    orderNumber: req.params.orderNumber,
+    email: req.query.email,
+  });
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "Order retrieved successfully.",
+    data: order,
+  });
+});
+
+// Cancel unpaid order
+const cancelOrder = catchAsync(async (req, res) => {
+  const order = await orderService.cancelOrder({
+    orderId: req.params.orderId,
+    email: req.body.email,
+    note: req.body.note,
+  });
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "Order cancelled successfully.",
+    data: order,
+  });
+});
+
+
 module.exports = {
   createOrder,
+  getGuestOrderByNumber,
+  cancelOrder,
 };
+
+
+/**
+ * note
+ * Security note: This is a basic guest lookup. Before production, 
+ * add rate limiting and preferably an unguessable order-access token or OTP verification.
+ */

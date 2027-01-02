@@ -62,6 +62,46 @@ const createOrderSchema = {
   }),
 };
 
+
+const getGuestOrderSchema = {
+  params: Joi.object({
+    orderNumber: Joi.string()
+      .trim()
+      .pattern(/^ORD-\d+-[A-F0-9]{6}$/)
+      .required()
+      .messages({
+        "string.pattern.base": "Invalid order number format.",
+        "any.required": "Order number is required.",
+      }),
+  }),
+
+  query: Joi.object({
+    email: Joi.string()
+      .trim()
+      .email()
+      .required(),
+  }),
+};
+
+// Cancel order
+const cancelOrderSchema = {
+  params: Joi.object({
+    orderId: Joi.string().hex().length(24).required(),
+  }),
+
+  body: Joi.object({
+    email: Joi.string().trim().email().required(),
+
+    // Empty note falls back to the service's default note
+    note: Joi.string().trim().max(500).empty("").optional(),
+  })
+    .required()
+    .messages({ "any.required": "Email is required." }),
+};
+
+
 module.exports = {
   createOrderSchema,
+  getGuestOrderSchema,
+  cancelOrderSchema,
 };
