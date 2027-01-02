@@ -5,6 +5,7 @@ const inventoryService = require("./inventory.service");
 const productRepository = require("./../repositories/product.repository");
 const orderRepository = require("./../repositories/order.repository");
 
+const {validateOrderStatusTransition} = require("./../utils/order.lifecycle.utils");
 const ApiError = require("./../utils/apiError");
 const {
   ORDER_STATUS,
@@ -189,6 +190,103 @@ const createOrder = async ({
   return orderRepository.findOrderById(order._id);
 };
 
+const updateOrderStatus = async (orderId, newStatus) => {
+  // 1. Find existing order
+  const order = await orderRepository.findOrderById(orderId);
+
+  if (!order) {
+    throw new ApiError(404, "Order not found");
+  }
+
+  // 2. Validate status transition
+  validateOrderStatusTransition(order.orderStatus, newStatus);
+
+  // 3. Update order status
+  const updatedOrder = await orderRepository.updateOrder(orderId, {
+    orderStatus: newStatus,
+  });
+
+  return updatedOrder;
+};
+
+const cancelOrder = async ({ orderId, email, note = "Order cancelled by customer" }) => { //It supports cancellation of unpaid orders
+    //Find order
+    const order = await orderRepository.findOrderById(orderId);
+
+    if(!order){
+        throw new ApiError(404, "Order not found");
+    }
+
+    // Verify customer ownership
+    if (order.customer.email.toLowerCase() !== email.toLowerCase()) {
+        throw new ApiError(404, "Order not found");
+    }
+
+    // 2. Don't allow cancellation of paid orders yet.
+    // Refund handling will be implemented with the Payment module.
+    if(order.paymentStatus === PAYMENT_STATUS.PAID){
+        throw new ApiError(400, "Paid orders require refund processing before cancellation");
+    }
+
+    // 3. Validate order status transition
+    validateOrderStatusTransition(order.orderStatus, ORDER_STATUS.CANCELLED);
+
+    // 4. Release active inventory reservations
+    for(const reservationId of order.reservationIds){
+        try {
+            await inventoryService.releaseReservation({
+                reservationId,        
+                reason: "CANCELLED",
+                note: `Order ${order.orderNumber}: ${note}`})
+        }catch (error) {
+      // Reservation may already have been released by expiry job.
+      if (error.statusCode === 404) {
+        continue;
+      }
+
+      // Stop cancellation if an actual release operation fails.
+      throw error;
+    }
+    }
+
+    // 5. Update order status
+    const cancelledOrder = await orderRepository.updateOrder(orderId, { orderStatus: ORDER_STATUS.CANCELLED });
+
+    return cancelledOrder;
+
+}
+
+// Get order by MongoDB ID
+const getOrderById = async (orderId) => {
+  const order = await orderRepository.findOrderById(orderId);
+
+  if (!order) {
+    throw new ApiError(404, "Order not found");
+  }
+
+  return order;
+};
+
+// Get guest order using order number and customer email
+const getGuestOrderByNumber = async ({ orderNumber, email }) => {
+  const order = await orderRepository.findOrderByNumber(orderNumber);
+
+  if (!order) {
+    throw new ApiError(404, "Order not found");
+  }
+
+  // Verify customer ownership
+  if (order.customer.email.toLowerCase() !== email.toLowerCase()) {
+    throw new ApiError(404, "Order not found");
+  }
+
+  return order;
+};
+
 module.exports = {
   createOrder,
+  updateOrderStatus,
+  cancelOrder,
+  getOrderById, //Retrieve an order by MongoDB ID (internal/admin use).
+  getGuestOrderByNumber //Retrieve an order by order number and customer email (guest customer use).
 };

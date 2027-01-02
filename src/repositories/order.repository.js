@@ -47,10 +47,35 @@ const findExpiredPendingOrders = (session = null) => {
   }).session(session);
 };
 
+const findOrders = (filter = {}, options = {}) => {
+  const {
+    page = 1,
+    limit = 10,
+    sort = { createdAt: -1 },
+  } = options;
+
+  const skip = (page - 1) * limit;
+
+  return Order.find(filter)
+    .sort(sort)
+    .skip(skip)
+    .limit(limit);
+};
+
+const countOrders = (filter = {}) => {
+  return Order.countDocuments(filter);
+};
+
+
+
+
+
 module.exports = {
   createOrder,
   findOrderById,
   findOrderByNumber,
   updateOrder,
   findExpiredPendingOrders,
+  findOrders, //Later, we'll use these methods for customer order history when the User module is implemented
+  countOrders,
 };
